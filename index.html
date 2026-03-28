@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>የኢትዮጵያ 41 ካርታ ጨዋታ</title>
+    <style>
+        :root {
+            --table-green: #0a6c3f;
+            --felt-texture: url('https://www.transparenttextures.com/patterns/dark-felt.png');
+            --wood-border: #4e342e;
+            --card-width: 40px;
+            --card-height: 58px;
+        }
+
+        @media (min-width: 600px) {
+            --card-width: 50px;
+            --card-height: 72px;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            overflow: hidden;
+            color: white;
+        }
+
+        /* የካሲኖ ጠረጴዛው */
+        #game-area {
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--table-green);
+            background-image: var(--felt-texture);
+            border: 12px solid var(--wood-border);
+            border-radius: 50px;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.7), 0 10px 30px rgba(0,0,0,0.5);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* የተጫዋቾች ወንበሮች (Positions) */
+        .player-spot {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80px;
+            text-align: center;
+        }
+
+        .p1-spot { bottom: 10vh; left: 50%; transform: translateX(-50%); width: auto; } /* እርስዎ */
+        .p2-spot { left: 5vw; top: 50%; transform: translateY(-50%); }
+        .p3-spot { left: 25vw; top: 5vh; }
+        .p4-spot { right: 25vw; top: 5vh; }
+        .p5-spot { right: 5vw; top: 50%; transform: translateY(-50%); }
+
+        .player-avatar {
+            width: 50px;
+            height: 50px;
+            background-color: #333;
+            border: 3px solid #gold;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 20px;
+            margin-bottom: 5px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        .active-turn .player-avatar {
+            border-color: #00ff00;
+            box-shadow: 0 0 15px #00ff00;
+            animation: pulse 1.5s infinite;
+        }
+
+        .player-name { font-size: 12px; font-weight: bold; color: gold; }
+        .card-count { font-size: 10px; color: #ccc; }
+
+        /* የመሃል ጠረጴዛው (Deck እና Discard) */
+        #center-table {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        /* የካርታ ዲዛይን */
+        .card {
+            width: var(--card-width);
+            height: var(--card-height);
+            background-color: white;
+            border-radius: 5px;
+            border: 1px solid #999;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: calc(var(--card-width) * 0.4);
+            font-weight: bold;
+            color: black;
+            user-select: none;
+            transition: transform 0.2s;
+        }
+
+        .card.red { color: #d32f2f; }
+        .card.black { color: #000; }
+
+        /* የተገለበጠ ካርታ */
+        .card-back {
+            background-color: #b71c1c;
+            background-image: url('https://www.transparenttextures.com/patterns/grilled-noise.png');
+            border: 2px solid white;
+        }
+
+        /* የእርስዎ ካርታዎች መደርደሪያ */
+        #my-hand-container {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100vw;
+            height: 15vh;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding-bottom: 10px;
+            z-index: 100;
+        }
+
+        #my-hand {
+            display: flex;
+            gap: -10px; /* ካርታዎቹ እንዲደረራረቡ */
+            overflow-x: auto;
+            padding: 10px;
+            max-width: 95%;
+        }
+
+        #my-hand .card {
+            flex-shrink: 0;
+            margin-left: calc(var(--card-width) * -0.4);
+            cursor: pointer;
+        }
+
+        #my-hand .card:first-child { margin-left: 0; }
+        #my-hand .card:hover { transform: translateY(-10px); }
+
+        /* የድርጊት ቁልፎች */
+        #controls {
+            position: absolute;
+            bottom: 18vh;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+
+        button {
+            background: gold;
+            color: black;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #b59410;
+        }
+
+        button:active { transform: translateY(2px); box-shadow: 0 2px 0 #b59410; }
+        button:disabled { background: #999; box-shadow: 0 4px 0 #666; cursor: not-allowed; }
+
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 255, 0, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(0, 255, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 255, 0, 0); } }
+    </style>
+</head>
+<body>
+
+    <div id="game-area">
+        <div id="p2" class="player-spot p2-spot">
+            <div class="player-avatar">👤</div>
+            <div class="player-name">ተጫዋች 2</div>
+            <div class="card-count">13 ካርታ</div>
+        </div>
+        <div id="p3" class="player-spot p3-spot">
+            <div class="player-avatar">👤</div>
+            <div class="player-name">ተጫዋች 3</div>
+            <div class="card-count">13 ካርታ</div>
+        </div>
+        <div id="p4" class="player-spot p4-spot">
+            <div class="player-avatar">👤</div>
+            <div class="player-name">ተጫዋች 4</div>
+            <div class="card-count">13 ካርታ</div>
+        </div>
+        <div id="p5" class="player-spot p5-spot">
+            <div class="player-avatar">👤</div>
+            <div class="player-name">ተጫዋች 5</div>
+            <div class="card-count">13 ካርታ</div>
+        </div>
+
+        <div id="center-table">
+            <div id="deck" class="card card-back" onclick="drawFromDeck()"></div>
+            <div id="discard-pile-container" style="position: relative; width: var(--card-width); height: var(--card-height);">
+                </div>
+        </div>
+
+        <div id="controls">
+            <button id="btn-draw-discard" onclick="drawFromDiscard()" disabled>ከመሬት አንሳ</button>
+        </div>
+    </div>
+
+    <div id="my-hand-container">
+        <div id="p1-info" class="player-spot p1-spot" style="position: static; transform: none; margin-right: 20px;">
+            <div class="player-avatar">🤵</div>
+            <div class="player-name">እርስዎ</div>
+        </div>
+        <div id="my-hand">
+            </div>
+    </div>
+
+    <script>
+        // --- Game Data ---
+        const suits = ['♥', '♦', '♣', '♠'];
+        const suitsMap = {'♥': 'red', '♦': 'red', '♣': 'black', '♠': 'black'};
+        const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        let deck = [];
+        let discardPile = [];
+        let playersHands = [[], [], [], [], []];
+        let currentPlayer = 0; // 0 = Player 1 (You)
+        let hasDrawn = false;
+
+        // --- 1. Initialization ---
+        function initGame() {
+            createDeck();
+            shuffleDeck();
+            dealCards();
+            renderMyHand();
+            renderDiscardPile();
+            updateTurnIndicator();
+        }
+
+        function createDeck() {
+            deck = [];
+            for (let i = 0; i < 2; i++) { // 2 ሙሉ ዴክ
+                for (let suit of suits) {
+                    for (let rank of ranks) {
+                        deck.push({ rank, suit, color: suitsMap[suit] });
+                    }
+                }
+                deck.push({ rank: 'J', suit: '🃏', color: 'red' }); // Joker 1
+                deck.push({ rank: 'J', suit: '🃏', color: 'black' }); // Joker 2
+            }
+        }
+
+        function shuffleDeck() {
+            for (let i = deck.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [deck[i], deck[j]] = [deck[j], deck[i]];
+            }
+        }
+
+        function dealCards() {
+            // ለአምስቱ ተጫዋቾች ማከፋፈል
+            for (let i = 0; i < 5; i++) {
+                // ተጫዋች 1 (i=0) 14 ካርታ፣ ሌሎቹ 13
+                let cardsToGive = (i === 0) ? 14 : 13;
+                for (let j = 0; j < cardsToGive; j++) {
+                    playersHands[i].push(deck.pop());
+                }
+            }
+            // የመጀመሪያውን ካርታ ለመሬት መጣል
+            discardPile.push(deck.pop());
+        }
+
+        // --- 2. Rendering (UI Update) ---
+        function renderMyHand() {
+            const handEl = document.getElementById('my-hand');
+            handEl.innerHTML = '';
+            
+            // ካርታዎቹን በቁጥር/በምልክት መደርደር (Sorting) ቢጨመርበት ይመረጣል
+            playersHands[0].forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `card ${card.color}`;
+                cardEl.innerHTML = `<div>${card.rank}</div><div>${card.suit}</div>`;
+                cardEl.onclick = () => discardCard(index); // ካርታውን ሲነኩት ይጣላል
+                handEl.appendChild(cardEl);
+            });
+        }
+
+        function renderDiscardPile() {
+            const container = document.getElementById('discard-pile-container');
+            container.innerHTML = '';
+            
+            // የላይኛውን 3 ካርታ ብቻ ማሳየት (ለማየት እንዲያመች)
+            const visibleDiscard = discardPile.slice(-3);
+            visibleDiscard.forEach((card, index) => {
+                const cardEl = document.createElement('div');
+                cardEl.className = `card ${card.color}`;
+                cardEl.style.position = 'absolute';
+                cardEl.style.top = `${index * 2}px`; // ትንሽ መደራረብ
+                cardEl.style.left = `${index * 2}px`;
+                cardEl.innerHTML = `<div>${card.rank}</div><div>${card.suit}</div>`;
+                container.appendChild(cardEl);
+            });
+
+            // "ከመሬት አንሳ" በተኑን ማስተካከል
+            const btnDrawDiscard = document.getElementById('btn-draw-discard');
+            btnDrawDiscard.disabled = (currentPlayer !== 0 || hasDrawn || discardPile.length === 0);
+        }
+
+        function updateTurnIndicator() {
+            // ሁሉንም ወንበሮች ማፅዳት
+            document.querySelectorAll('.player-spot').forEach(el => el.classList.remove('active-turn'));
+            
+            // ያሁኑን ተጫዋች ማብራት
+            let spotId = (currentPlayer === 0) ? 'p1-info' : `p${currentPlayer + 1}`;
+            document.getElementById(spotId).classList.add('active-turn');
+
+            // ያንተ ተራ ካልሆነ ኮምፒውተሩ እንዲጫወት (ለማሳያ ያህል)
+            if (currentPlayer !== 0) {
+                setTimeout(simulateComputerTurn, 1500);
+            }
+        }
+
+        // --- 3. Game Actions (You) ---
+        function drawFromDeck() {
+            if (currentPlayer !== 0 || hasDrawn) return;
+            
+            playersHands[0].push(deck.pop());
+            hasDrawn = true;
+            renderMyHand();
+            renderDiscardPile(); // በተኖችን ለማስተካከል
+            alert("ካርታ ስበዋል፣ አሁን አንዱን ለመሬት ይጣሉ (የፈለጉትን ካርታ ይንኩ)።");
+        }
+
+        function drawFromDiscard() {
+            if (currentPlayer !== 0 || hasDrawn || discardPile.length === 0) return;
+            
+            // የ41 ህግ እዚህ ጋር መፈተሽ አለበት! (ለጊዜው ዝም ብሎ ያነሳል)
+            playersHands[0].push(discardPile.pop());
+            hasDrawn = true;
+            renderMyHand();
+            renderDiscardPile();
+        }
+
+        function discardCard(cardIndex) {
+            if (currentPlayer !== 0 || !hasDrawn) {
+                alert("መጀመሪያ ካርታ መሳብ አለብዎት!");
+                return;
+            }
+
+            const discarded = playersHands[0].splice(cardIndex, 1)[0];
+            discardPile.push(discarded);
+            
+            hasDrawn = false;
+            renderMyHand();
+            renderDiscardPile();
+            
+            // ተራ ማስተላለፍ
+            currentPlayer = (currentPlayer + 1) % 5;
+            updateTurnIndicator();
+        }
+
+        // --- 4. Computer AI (Simple Simulation) ---
+        function simulateComputerTurn() {
+            if (currentPlayer === 0) return;
+
+            // 1. መሳብ (ሁልጊዜ ከዴክ)
+            playersHands[currentPlayer].push(deck.pop());
+            
+            // 2. መጣል (የመጀመሪያውን ካርታ)
+            const discarded = playersHands[currentPlayer].splice(0, 1)[0];
+            discardPile.push(discarded);
+            
+            renderDiscardPile();
+            
+            // ተራ ማስተላለፍ
+            currentPlayer = (currentPlayer + 1) % 5;
+            updateTurnIndicator();
+        }
+
+        // --- Start the Game ---
+        initGame();
+
+    </script>
+</body>
+</html>
